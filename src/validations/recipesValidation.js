@@ -1,12 +1,17 @@
 import { Joi, Segments } from 'celebrate';
 import { isValidObjectId } from 'mongoose';
-import { AREA_NAMES, CATEGORY_NAMES } from '../utils/validationData.js';
+import {
+  AREA_NAMES,
+  CATEGORY_NAMES,
+  INGREDIENT_NAMES,
+} from '../utils/validationData.js';
 
 export const getRecipesSchema = {
   [Segments.QUERY]: Joi.object({
     page: Joi.number().integer().min(1),
     perPage: Joi.number().integer().min(5).max(20),
     category: Joi.string().valid(...CATEGORY_NAMES),
+    ingredient: Joi.string().valid(...INGREDIENT_NAMES),
     search: Joi.string().trim().allow(''),
     // sortBy: Joi.string().valid('_id', 'category'),
     // sortOrder: Joi.string().valid('asc', 'desc'),

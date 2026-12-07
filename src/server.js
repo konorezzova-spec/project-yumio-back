@@ -16,9 +16,10 @@ import docsRoutes from './routes/docsRoutes.js';
 import { errors } from 'celebrate';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { verifyEmailConnection } from './utils/sendEmail.js';
 
 const app = express();
-const PORT = process.env.PORT ?? 3000;
+const PORT = process.env.PORT ?? 4000;
 
 // Глобальні middleware
 app.use(logger); // Логер першим — бачить усі запити
@@ -46,6 +47,9 @@ app.use(errorHandler);
 
 await connectMongoDB();
 await loadValidationData();
+
+//перевірка SMTP (тимчасове тестування)
+verifyEmailConnection();
 
 // Запуск сервера
 app.listen(PORT, () => {

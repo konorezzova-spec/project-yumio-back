@@ -4,13 +4,16 @@ import { saveFileToCloudinary } from '../utils/saveFileToCloudinary.js';
 import { User } from '../models/user.js';
 
 export const getRecipes = async (req, res) => {
-  const { page = 1, perPage = 10, category, search } = req.query;
+  const { page = 1, perPage = 10, category, search, ingredient } = req.query;
 
   // Створюємо фільтр
   const filter = {};
   // Фільтрація за категорією
   if (category) {
     filter.category = category;
+  }
+  if (ingredient) {
+    filter.ingredients = { $in: [ingredient] };
   }
   // Пошук за назвою та описом рецепта
   if (search) {
@@ -49,13 +52,16 @@ export const getRecipes = async (req, res) => {
 };
 
 export const getMyRecipes = async (req, res) => {
-  const { page = 1, perPage = 10, category, search } = req.query;
+  const { page = 1, perPage = 10, category, search, ingredient } = req.query;
 
   // Створюємо фільтр для користувача
   const filter = { owner: req.user._id };
   // Фільтрація за категорією
   if (category) {
     filter.category = category;
+  }
+  if (ingredient) {
+    filter.ingredients = { $in: [ingredient] };
   }
   // Пошук за назвою та описом рецепта
   if (search) {
