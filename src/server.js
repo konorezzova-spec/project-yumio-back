@@ -16,7 +16,7 @@ import docsRoutes from './routes/docsRoutes.js';
 import { errors } from 'celebrate';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { verifyEmailConnection } from './utils/sendEmail.js';
+// import { verifyEmailConnection } from './utils/sendEmail.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 4000;
@@ -49,7 +49,7 @@ await connectMongoDB();
 await loadValidationData();
 
 //перевірка SMTP (тимчасове тестування)
-verifyEmailConnection();
+// verifyEmailConnection();
 
 // Запуск сервера
 app.listen(PORT, () => {

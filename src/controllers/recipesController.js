@@ -1,7 +1,6 @@
 import createHttpError from 'http-errors';
 import { Recipe } from '../models/recipe.js';
 import { saveFileToCloudinary } from '../utils/saveFileToCloudinary.js';
-import { User } from '../models/user.js';
 
 export const getRecipes = async (req, res) => {
   const { page = 1, perPage = 10, category, search, ingredient } = req.query;
@@ -12,8 +11,9 @@ export const getRecipes = async (req, res) => {
   if (category) {
     filter.category = category;
   }
+  // Фільтрація за інгредієнтом
   if (ingredient) {
-    filter.ingredients = { $in: [ingredient] };
+    filter['ingredients.id'] = ingredient;
   }
   // Пошук за назвою та описом рецепта
   if (search) {
@@ -61,7 +61,7 @@ export const getMyRecipes = async (req, res) => {
     filter.category = category;
   }
   if (ingredient) {
-    filter.ingredients = { $in: [ingredient] };
+    filter['ingredients.id'] = ingredient;
   }
   // Пошук за назвою та описом рецепта
   if (search) {
@@ -162,85 +162,138 @@ export const addRecipeImage = async (req, res) => {
   res.status(200).json(recipe);
 };
 
+//Колекція Favorite
+
+import mongoose from 'mongoose';
+import { Favorite } from '../models/favorites.js';
+
 export const addToFavorites = async (req, res) => {
   const { recipeId } = req.params;
   const userId = req.user._id;
 
-  const recipe = await Recipe.exists({ _id: recipeId });
+  const session = await mongoose.startSession();
+  //mongoose.startSession() створює сесію MongoDB, яка дозволяє об'єднати кілька операцій у транзакцію та гарантувати, що всі вони виконаються успішно або всі будуть скасовані у разі помилки.
+  try {
+    let updatedRecipe;
+    //З транзакцією MongoDB скасує всі зміни, якщо одна з операцій завершиться помилкою.
+    await session.withTransaction(async () => {
+      // Перевіряємо існування рецепта
+      const recipe = await Recipe.findById(recipeId).session(session);
 
-  if (!recipe) {
-    throw createHttpError(404, 'Recipe not found');
+      if (!recipe) {
+        throw createHttpError(404, 'Recipe not found');
+      }
+
+      // Додаємо рецепт до улюблених
+      await Favorite.create([{ userId, recipeId }], { session });
+
+      // Збільшуємо лічильник популярності
+      updatedRecipe = await Recipe.findOneAndUpdate(
+        { _id: recipeId },
+        { $inc: { favoritesCount: 1 } },
+        { new: true, session },
+      );
+    });
+
+    res.status(201).json({
+      message: 'Recipe added to favorites',
+      favoritesCount: updatedRecipe.favoritesCount,
+    });
+  } catch (error) {
+    // Перевіряємо порушення унікального індексу
+    if (error.code === 11000) {
+      throw createHttpError(409, 'Recipe is already in favorites');
+    }
+
+    throw error;
+  } finally {
+    await session.endSession();
   }
-
-  const user = await User.findByIdAndUpdate(
-    userId,
-    { $addToSet: { favorites: recipeId } }, //додали до масиву обраних рецептів, якщо його ще немає
-    { new: true }, //повернули оновлений обʼєкт
-  );
-
-  if (!user) {
-    throw createHttpError(404, 'User not found');
-  }
-
-  res.status(200).json({
-    message: 'Recipe added to favorites',
-    favorites: user.favorites,
-  });
 };
 
 export const removeFromFavorites = async (req, res) => {
   const { recipeId } = req.params;
   const userId = req.user._id;
 
-  const user = await User.findByIdAndUpdate(
-    userId,
-    // $pull видаляє ID з масиву, якщо він там є.
-    { $pull: { favorites: recipeId } },
-    { new: true },
-  );
+  const session = await mongoose.startSession();
 
-  if (!user) {
-    throw createHttpError(404, 'User not found');
+  try {
+    let updatedRecipe;
+    //З транзакцією MongoDB скасує всі зміни, якщо одна з операцій завершиться помилкою.
+    await session.withTransaction(async () => {
+      // Видаляємо рецепт зі списку улюблених
+      const favorite = await Favorite.findOneAndDelete({
+        userId,
+        recipeId,
+      }).session(session);
+
+      if (!favorite) {
+        throw createHttpError(404, 'Favorite not found');
+      }
+
+      // Зменшуємо лічильник популярності
+      updatedRecipe = await Recipe.findOneAndUpdate(
+        {
+          _id: recipeId,
+          // Перевіряємо, що favoritesCount більше 0, щоб уникнути негативного значення
+          favoritesCount: { $gt: 0 },
+        },
+        { $inc: { favoritesCount: -1 } },
+        { new: true, session },
+      );
+
+      if (!updatedRecipe) {
+        throw createHttpError(404, 'Recipe not found');
+      }
+    });
+
+    res.status(200).json({
+      message: 'Recipe removed from favorites',
+      favoritesCount: updatedRecipe.favoritesCount,
+    });
+  } finally {
+    await session.endSession();
   }
-
-  res.status(200).json({
-    message: 'Recipe removed from favorites',
-    favorites: user.favorites,
-  });
 };
 
 export const getFavorites = async (req, res) => {
   const userId = req.user._id;
 
-  const user = await User.findById(userId)
-    .select('favorites')
-    .populate('favorites');
-  //populate('favorites') клієнт отримає повні документи рецептів, а не лише їхні ID
-  if (!user) {
-    throw createHttpError(404, 'User not found');
-  }
+  const favorites = await Favorite.find({ userId }).populate('recipeId');
+  //populate('recipeId') клієнт отримає повні документи рецептів, а не лише їхні ID
 
-  res.status(200).json(user.favorites);
+  const recipes = favorites.map((favorite) => favorite.recipeId);
+  //Тепер клієнт отримає саме масив рецептів, без додаткової вкладеності.
+
+  res.status(200).json(recipes);
 };
 
 export const deleteRecipe = async (req, res) => {
   const { recipeId } = req.params;
+  const userId = req.user._id;
 
-  const recipe = await Recipe.findOneAndDelete({
-    _id: recipeId,
-    owner: req.user._id,
-  });
+  const session = await mongoose.startSession();
 
-  if (!recipe) {
-    throw createHttpError(404, 'Recipe not found');
+  try {
+    let recipe;
+
+    await session.withTransaction(async () => {
+      // Видаляємо рецепт власника
+      recipe = await Recipe.findOneAndDelete({
+        _id: recipeId,
+        owner: userId,
+      }).session(session);
+
+      if (!recipe) {
+        throw createHttpError(404, 'Recipe not found');
+      }
+
+      // Видаляємо всі записи про цей рецепт з улюблених
+      await Favorite.deleteMany({ recipeId }).session(session);
+    });
+
+    res.status(200).json(recipe);
+  } finally {
+    await session.endSession();
   }
-
-  await User.updateMany(
-    { favorites: recipeId },
-    { $pull: { favorites: recipeId } },
-  );
-  // User.updateMany() знаходить усіх користувачів, у яких цей ID є в favorites.
-  // $pull видаляє його з масиву кожного знайденого користувача.
-
-  res.status(200).json(recipe);
 };

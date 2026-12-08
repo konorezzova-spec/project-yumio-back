@@ -17,12 +17,6 @@ const userSchema = new Schema(
       required: false,
       default: null,
     },
-    favorites: [
-      {
-        type: Schema.Types.ObjectId,
-        ref: 'Recipe',
-      },
-    ],
   },
   {
     timestamps: true,

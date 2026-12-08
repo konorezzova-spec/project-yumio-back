@@ -33,12 +33,18 @@ const recipeSchema = new Schema(
       type: [recipeIngredientSchema],
       required: true,
     },
+    favoritesCount: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
     versionKey: false,
   },
 );
+
+recipeSchema.index({ favoritesCount: -1 });
 
 // Оновлюємо індекс полем owner, щоб пришвидшити пошук рецептів за власником
 recipeSchema.index({ owner: 1 });

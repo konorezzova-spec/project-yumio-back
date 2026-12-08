@@ -3,7 +3,7 @@ import { isValidObjectId } from 'mongoose';
 import {
   AREA_NAMES,
   CATEGORY_NAMES,
-  INGREDIENT_NAMES,
+  INGREDIENT_IDS,
 } from '../utils/validationData.js';
 
 export const getRecipesSchema = {
@@ -11,7 +11,7 @@ export const getRecipesSchema = {
     page: Joi.number().integer().min(1),
     perPage: Joi.number().integer().min(5).max(20),
     category: Joi.string().valid(...CATEGORY_NAMES),
-    ingredient: Joi.string().valid(...INGREDIENT_NAMES),
+    ingredient: Joi.string().valid(...INGREDIENT_IDS),
     search: Joi.string().trim().allow(''),
     // sortBy: Joi.string().valid('_id', 'category'),
     // sortOrder: Joi.string().valid('asc', 'desc'),
