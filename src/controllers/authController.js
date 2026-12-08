@@ -51,7 +51,8 @@ export const loginUser = async (req, res) => {
   }
 
   // Видаляємо стару сесію користувача
-  await Session.deleteOne({ userId: user._id });
+  // await Session.deleteOne({ userId: user._id });
+  //прибрала видалення старої сесії, бо користувач може бути залогінений на декількох пристроях одночасно
 
   // Створюємо нову сесію
   const newSession = await createSession(user._id);

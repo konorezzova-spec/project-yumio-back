@@ -14,4 +14,7 @@ const sessionSchema = new Schema(
   },
 );
 
+// Індекс для автоматичного видалення сесій після закінчення терміну дії refreshToken
+sessionSchema.index({ refreshTokenValidUntil: 1 }, { expireAfterSeconds: 0 });
+
 export const Session = model('Session', sessionSchema);
