@@ -111,7 +111,21 @@ export const getRecipeById = async (req, res) => {
     throw createHttpError(404, 'Recipe not found');
   }
 
-  res.status(200).json(recipe);
+  let isFavorite = false;
+
+  if (req.user) {
+    const favorite = await Favorite.exists({
+      userId: req.user._id,
+      recipeId: recipe._id,
+    });
+
+    isFavorite = Boolean(favorite);
+  }
+
+  res.status(200).json({
+    ...recipe.toObject(),
+    isFavorite,
+  });
 };
 
 //контролер читає дані з req.body і створює документ через Recipe.create(...)

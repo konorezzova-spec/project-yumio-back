@@ -20,13 +20,19 @@ import {
 } from '../validations/recipesValidation.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { upload } from '../middlewares/multer.js';
+import { optionalAuthenticate } from '../middlewares/optionalAuthenticate.js';
 
 const router = Router();
 
 router.use('/me/recipes', authenticate);
 
 router.get('/recipes', celebrate(getRecipesSchema), getRecipes);
-router.get('/recipes/:recipeId', celebrate(recipeIdParamSchema), getRecipeById);
+router.get(
+  '/recipes/:recipeId',
+  optionalAuthenticate,
+  celebrate(recipeIdParamSchema),
+  getRecipeById,
+);
 
 router.get('/me/recipes', celebrate(getRecipesSchema), getMyRecipes);
 router.get(
