@@ -33,14 +33,32 @@ export const getRecipes = async (req, res) => {
     ];
   }
 
-  const skip = (page - 1) * perPage;
+  const skip = (Number(page) - 1) * Number(perPage);
 
-  const [recipes, totalItems] = await Promise.all([
-    Recipe.find(filter).skip(skip).limit(Number(perPage)),
+  const [recipesRow, totalItems] = await Promise.all([
+    Recipe.find(filter).skip(skip).limit(Number(perPage)).lean(),
     Recipe.countDocuments(filter),
   ]);
 
-  const totalPages = Math.ceil(totalItems / perPage);
+  let favoriteIds = new Set();
+
+  if (req.user) {
+    const favorites = await Favorite.find({
+      userId: req.user._id,
+      recipeId: { $in: recipesRow.map((recipe) => recipe._id) },
+    }).select('recipeId');
+
+    favoriteIds = new Set(
+      favorites.map((favorite) => favorite.recipeId.toString()),
+    );
+  }
+
+  // recipes with favorites:
+  const recipes = recipesRow.map((recipe) => ({
+    ...recipe,
+    isFavorite: favoriteIds.has(recipe._id.toString()),
+  }));
+  const totalPages = Math.ceil(totalItems / Number(perPage));
 
   res.status(200).json({
     page: Number(page),

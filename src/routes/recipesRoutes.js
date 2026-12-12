@@ -26,7 +26,12 @@ const router = Router();
 
 router.use('/me/recipes', authenticate);
 
-router.get('/recipes', celebrate(getRecipesSchema), getRecipes);
+router.get(
+  '/recipes',
+  optionalAuthenticate,
+  celebrate(getRecipesSchema),
+  getRecipes,
+);
 router.get(
   '/recipes/:recipeId',
   optionalAuthenticate,
