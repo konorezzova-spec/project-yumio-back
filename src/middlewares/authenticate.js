@@ -1,12 +1,13 @@
 import createHttpError from 'http-errors';
 import { Session } from '../models/session.js';
 import { User } from '../models/user.js';
+import { isValidObjectId } from 'mongoose';
 
 export const authenticate = async (req, res, next) => {
   const { sessionId, accessToken } = req.cookies;
 
   // 1. Перевіряємо наявність кукі
-  if (!sessionId || !accessToken) {
+  if (!sessionId || !accessToken || !isValidObjectId(sessionId)) {
     throw createHttpError(401, 'Missing session credentials');
   }
 

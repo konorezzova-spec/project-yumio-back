@@ -8,6 +8,7 @@ import { sendEmail } from '../utils/sendEmail.js';
 import handlebars from 'handlebars';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { isValidObjectId } from 'mongoose';
 
 export const registerUser = async (req, res) => {
   const { name, email, password } = req.body;
@@ -65,7 +66,7 @@ export const loginUser = async (req, res) => {
 export const logoutUser = async (req, res) => {
   const { sessionId } = req.cookies;
 
-  if (sessionId) {
+  if (sessionId && isValidObjectId(sessionId)) {
     await Session.deleteOne({ _id: sessionId });
   }
 
@@ -81,6 +82,9 @@ export const refreshUserSession = async (req, res) => {
 
   if (!sessionId || !refreshToken) {
     throw createHttpError(401, 'Missing session credentials');
+  }
+  if (!isValidObjectId(sessionId)) {
+    throw createHttpError(401, 'Invalid session ID');
   }
 
   // 1. Знаходимо поточну сесію за id сесії та рефреш токеном
