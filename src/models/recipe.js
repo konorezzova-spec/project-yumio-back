@@ -26,6 +26,7 @@ const recipeSchema = new Schema(
     description: { type: String, required: true },
     thumb: {
       type: String,
+      default: null,
       required: false,
     },
     time: { type: Number, required: true },
@@ -33,6 +34,7 @@ const recipeSchema = new Schema(
       type: [recipeIngredientSchema],
       required: true,
     },
+    calories: { type: Number, default: null },
     favoritesCount: {
       type: Number,
       default: 0,

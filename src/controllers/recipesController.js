@@ -1,6 +1,9 @@
 import createHttpError from 'http-errors';
 import { Recipe } from '../models/recipe.js';
-import { saveFileToCloudinary } from '../utils/saveFileToCloudinary.js';
+import {
+  deleteFileFromCloudinary,
+  saveFileToCloudinary,
+} from '../utils/saveFileToCloudinary.js';
 
 export const getRecipes = async (req, res) => {
   const { page = 1, perPage = 10, category, search, ingredient } = req.query;
@@ -148,11 +151,51 @@ export const getRecipeById = async (req, res) => {
 
 //контролер читає дані з req.body і створює документ через Recipe.create(...)
 export const createRecipe = async (req, res) => {
-  const recipe = await Recipe.create({
-    ...req.body,
-    // Додаємо властивість userId
-    owner: req.user._id,
-  });
+  const recipeId = new Types.ObjectId();
+
+  let uploadedFile = null;
+  let thumb = null;
+
+  // 1. Завантажуємо фотографію
+  if (req.file) {
+    uploadedFile = await saveFileToCloudinary(
+      req.file.buffer,
+      recipeId.toString(),
+      'resipe',
+    );
+    thumb = uploadedFile.secure_url;
+  }
+  // 2. Створюємо рецепт
+  let recipe;
+
+  try {
+    recipe = await Recipe.create({
+      ...req.body,
+      _id: recipeId,
+      thumb,
+      // Додаємо властивість userId
+      owner: req.user._id,
+    });
+  } catch (error) {
+    // 3. Якщо створення рецепта не вдалося — видаляємо фото
+    if (uploadedFile?.public_id) {
+      try {
+        const result = await deleteFileFromCloudinary(uploadedFile.public_id);
+
+        if (result.result !== 'ok') {
+          console.error('Cloudinary cleanup warning:', result);
+        }
+      } catch (deleteError) {
+        console.error(
+          'Failed to delete uploaded image from Cloudinary:',
+          deleteError,
+        );
+      }
+    }
+
+    // 4. Передаємо початкову помилку далі
+    throw error;
+  }
   res.status(201).json(recipe);
 };
 
@@ -196,7 +239,7 @@ export const addRecipeImage = async (req, res) => {
 
 //Колекція Favorite
 
-import mongoose from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { Favorite } from '../models/favorites.js';
 
 export const addToFavorites = async (req, res) => {

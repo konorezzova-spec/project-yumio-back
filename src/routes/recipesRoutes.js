@@ -21,6 +21,7 @@ import {
 import { authenticate } from '../middlewares/authenticate.js';
 import { upload } from '../middlewares/multer.js';
 import { optionalAuthenticate } from '../middlewares/optionalAuthenticate.js';
+import { parseRecipeFormData } from '../middlewares/parseRecipeFormData.js';
 
 const router = Router();
 
@@ -45,7 +46,13 @@ router.get(
   celebrate(recipeIdParamSchema),
   getRecipeById,
 );
-router.post('/me/recipes', celebrate(createRecipeSchema), createRecipe);
+router.post(
+  '/me/recipes',
+  upload.single('thumb'),
+  parseRecipeFormData,
+  celebrate(createRecipeSchema),
+  createRecipe,
+);
 router.patch(
   '/me/recipes/update/:recipeId',
   celebrate(updateRecipeSchema),

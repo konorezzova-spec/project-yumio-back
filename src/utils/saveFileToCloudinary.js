@@ -7,10 +7,10 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export async function saveFileToCloudinary(buffer, userId, folder) {
+export async function saveFileToCloudinary(buffer, fileId, folder) {
   const options = {
     folder: `yumio-app/${folder}s`,
-    public_id: `${folder}_${userId}`,
+    public_id: `${folder}_${fileId}`,
     resource_type: 'image',
     overwrite: true,
     unique_filename: false,
@@ -32,5 +32,11 @@ export async function saveFileToCloudinary(buffer, userId, folder) {
     );
 
     uploadStream.end(buffer);
+  });
+}
+
+export async function deleteFileFromCloudinary(publicId) {
+  return cloudinary.uploader.destroy(publicId, {
+    resource_type: 'image',
   });
 }

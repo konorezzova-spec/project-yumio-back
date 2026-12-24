@@ -32,10 +32,10 @@ export const recipeIdParamSchema = {
 export const createRecipeSchema = {
   [Segments.BODY]: Joi.object({
     title: Joi.string().min(1).max(64).required().messages({
-      'string.base': 'Name must be a string',
-      'string.min': 'Name should have at least {#limit} characters',
-      'string.max': 'Name should have at most {#limit} characters',
-      'any.required': 'Name is required',
+      'string.base': 'Title must be a string',
+      'string.min': 'Title should have at least {#limit} characters',
+      'string.max': 'Title should have at most {#limit} characters',
+      'any.required': 'Title is required',
     }),
     category: Joi.string()
       .valid(...CATEGORY_NAMES)
@@ -72,17 +72,24 @@ export const createRecipeSchema = {
     ingredients: Joi.array()
       .items(
         Joi.object({
-          id: Joi.string().max(10),
-          measure: Joi.string().max(10),
+          id: Joi.string().max(10).required(),
+          measure: Joi.string().max(10).required(),
         }),
       )
       .min(2)
       .max(16)
+      .required()
       .messages({
         'array.base': 'Ingredients must be an array',
         'array.min': 'Ingredients must contain at least {#limit} items',
         'array.max': 'Ingredients must contain at most {#limit} items',
+        'any.required': 'Ingredients are required',
       }),
+    calories: Joi.number().min(0).max(10000).messages({
+      'number.base': 'Calories must be a number',
+      'number.min': 'Calories should be a positive number',
+      'number.max': 'Calories should be at most {#limit}',
+    }),
   }),
 };
 
@@ -90,9 +97,9 @@ export const updateRecipeSchema = {
   ...recipeIdParamSchema,
   [Segments.BODY]: Joi.object({
     title: Joi.string().min(1).max(64).messages({
-      'string.base': 'Name must be a string',
-      'string.min': 'Name should have at least {#limit} characters',
-      'string.max': 'Name should have at most {#limit} characters',
+      'string.base': 'Title must be a string',
+      'string.min': 'Title should have at least {#limit} characters',
+      'string.max': 'Title should have at most {#limit} characters',
     }),
     category: Joi.string()
       .valid(...CATEGORY_NAMES)
