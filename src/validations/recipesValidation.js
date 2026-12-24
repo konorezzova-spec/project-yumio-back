@@ -45,14 +45,14 @@ export const createRecipeSchema = {
         'any.only': `Category must be one of: ${CATEGORY_NAMES.join(', ')}`,
         'any.required': 'Category is required',
       }),
-    area: Joi.string()
-      .valid(...AREA_NAMES)
-      .required()
-      .messages({
-        'string.base': 'Area must be a string',
-        'any.only': `Area must be one of: ${AREA_NAMES.join(', ')}`,
-        'any.required': 'Area is required',
-      }),
+    // area: Joi.string()
+    //   .valid(...AREA_NAMES)
+    //   .required()
+    //   .messages({
+    //     'string.base': 'Area must be a string',
+    //     'any.only': `Area must be one of: ${AREA_NAMES.join(', ')}`,
+    //     'any.required': 'Area is required',
+    //   }),
     instructions: Joi.string().max(1200).required().messages({
       'string.base': 'Instructions must be a string',
       'string.max': 'Instructions should have at most {#limit} characters',

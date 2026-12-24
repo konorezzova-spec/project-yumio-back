@@ -21,7 +21,10 @@ const recipeSchema = new Schema(
       ref: 'User',
       required: true,
     },
-    area: { type: String, required: true },
+    area: {
+      type: String,
+      // required: true
+    },
     instructions: { type: String, required: true },
     description: { type: String, required: true },
     thumb: {
