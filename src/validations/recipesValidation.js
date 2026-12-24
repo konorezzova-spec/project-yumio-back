@@ -72,8 +72,8 @@ export const createRecipeSchema = {
     ingredients: Joi.array()
       .items(
         Joi.object({
-          id: Joi.string().max(10).required(),
-          measure: Joi.string().max(10).required(),
+          id: Joi.string().hex().length(24).required(),
+          measure: Joi.string().max(100).required(),
         }),
       )
       .min(2)
