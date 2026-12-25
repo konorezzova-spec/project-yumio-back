@@ -335,10 +335,23 @@ export const getFavorites = async (req, res) => {
   const userId = req.user._id;
 
   const favorites = await Favorite.find({ userId }).populate('recipeId');
-  //populate('recipeId') клієнт отримає повні документи рецептів, а не лише їхні ID
+  //populate('recipeId') клієнт отримає повні Mongoose-документи рецептів, а не лише їхні ID
 
-  const recipes = favorites.map((favorite) => favorite.recipeId);
-  //Тепер клієнт отримає саме масив рецептів, без додаткової вкладеності.
+  // const recipes = favorites.map((favorite) => ({
+  //   ...favorite.recipeId.toObject(),
+  //   isFavorite: true,
+  // }));
+  //Метод .toObject() перетворює його на звичайний об'єкт, до якого можна додати нову властивість через spread.
+  //Тепер клієнт отримає саме масив рецептів, без додаткової вкладеності, з властивістю isFavorite
+
+  //Якщо рецепт міг бути видалений, а посилання recipeId залишилося у Favorite, populate() може повернути null.
+  // Тому можна додати фільтрацію:
+  const recipes = favorites
+    .filter((favorite) => favorite.recipeId)
+    .map((favorite) => ({
+      ...favorite.recipeId.toObject(),
+      isFavorite: true,
+    }));
 
   res.status(200).json(recipes);
 };
