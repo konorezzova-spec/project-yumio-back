@@ -6,7 +6,6 @@ import {
   getRecipeById,
   createRecipe,
   updateRecipe,
-  addRecipeImage,
   deleteRecipe,
   getFavorites,
   addToFavorites,
@@ -14,6 +13,7 @@ import {
 } from '../controllers/recipesController.js';
 import {
   createRecipeSchema,
+  getFavoritesSchema,
   getRecipesSchema,
   recipeIdParamSchema,
   updateRecipeSchema,
@@ -58,16 +58,25 @@ router.patch(
   celebrate(updateRecipeSchema),
   updateRecipe,
 );
-router.patch(
-  '/me/recipes/addimage/:recipeId',
-  upload.single('recipe'),
-  celebrate(recipeIdParamSchema),
-  addRecipeImage,
-);
 
-router.get('/favorites', authenticate, getFavorites);
-router.post('/favorites/:recipeId', authenticate, addToFavorites);
-router.delete('/favorites/:recipeId', authenticate, removeFromFavorites);
+router.get(
+  '/favorites',
+  authenticate,
+  celebrate(getFavoritesSchema),
+  getFavorites,
+);
+router.post(
+  '/favorites/:recipeId',
+  authenticate,
+  celebrate(recipeIdParamSchema),
+  addToFavorites,
+);
+router.delete(
+  '/favorites/:recipeId',
+  authenticate,
+  celebrate(recipeIdParamSchema),
+  removeFromFavorites,
+);
 
 router.delete(
   '/me/recipes/delete/:recipeId',

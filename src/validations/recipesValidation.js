@@ -1,10 +1,11 @@
 import { Joi, Segments } from 'celebrate';
-import { isValidObjectId } from 'mongoose';
+
 import {
   AREA_NAMES,
   CATEGORY_NAMES,
   INGREDIENT_IDS,
 } from '../utils/validationData.js';
+import { objectIdValidator } from './objectIdValidation.js';
 
 export const getRecipesSchema = {
   [Segments.QUERY]: Joi.object({
@@ -18,10 +19,18 @@ export const getRecipesSchema = {
   }),
 };
 
-// Кастомний валідатор для ObjectId
-const objectIdValidator = (value, helpers) => {
-  return !isValidObjectId(value) ? helpers.message('Invalid id format') : value;
+export const getFavoritesSchema = {
+  [Segments.QUERY]: Joi.object({
+    page: Joi.number().integer().min(1),
+    perPage: Joi.number().integer().min(5).max(20),
+    category: Joi.string().valid(...CATEGORY_NAMES),
+    ingredient: Joi.string().valid(...INGREDIENT_IDS),
+
+    // sortBy: Joi.string().valid('_id', 'category'),
+    // sortOrder: Joi.string().valid('asc', 'desc'),
+  }),
 };
+
 // Схема для перевірки параметра RecipeId
 export const recipeIdParamSchema = {
   [Segments.PARAMS]: Joi.object({

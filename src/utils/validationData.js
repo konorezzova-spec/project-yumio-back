@@ -1,5 +1,5 @@
 import { Area } from '../models/area.js';
-import { Categorie } from '../models/categorie.js';
+import { Category } from '../models/category.js';
 import { Ingredient } from '../models/ingredient.js';
 
 export let AREA_NAMES = [];
@@ -9,7 +9,7 @@ export let INGREDIENT_IDS = [];
 export const loadValidationData = async () => {
   const [areas, categories, ingredients] = await Promise.all([
     Area.find().select('name -_id').lean(),
-    Categorie.find().select('name -_id').lean(),
+    Category.find().select('name -_id').lean(),
     Ingredient.find().select('_id').lean(),
   ]);
 

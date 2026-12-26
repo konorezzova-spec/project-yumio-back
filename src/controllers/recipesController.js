@@ -215,28 +215,6 @@ export const updateRecipe = async (req, res) => {
   res.status(200).json(recipe);
 };
 
-export const addRecipeImage = async (req, res) => {
-  const { recipeId } = req.params;
-  const { file, user } = req;
-
-  if (!file) {
-    throw createHttpError(400, 'No file');
-  }
-
-  const result = await saveFileToCloudinary(file.buffer, user._id, 'recipe');
-
-  const recipe = await Recipe.findOneAndUpdate(
-    { _id: recipeId, owner: req.user._id },
-    { thumb: result.secure_url },
-    { returnDocument: 'after' }, // повертаємо оновлений документ
-  );
-  if (!recipe) {
-    throw createHttpError(404, 'Recipe not found');
-  }
-
-  res.status(200).json(recipe);
-};
-
 //Колекція Favorite
 
 import mongoose, { Types } from 'mongoose';
@@ -333,27 +311,47 @@ export const removeFromFavorites = async (req, res) => {
 
 export const getFavorites = async (req, res) => {
   const userId = req.user._id;
+  const { page = 1, perPage = 10, category, ingredient } = req.query;
+  const skip = (Number(page) - 1) * Number(perPage);
 
-  const favorites = await Favorite.find({ userId }).populate('recipeId');
-  //populate('recipeId') клієнт отримає повні Mongoose-документи рецептів, а не лише їхні ID
+  // Отримуємо ID улюблених рецептів користувача
+  const favoriteIds = await Favorite.find({ userId }).distinct('recipeId');
 
-  // const recipes = favorites.map((favorite) => ({
-  //   ...favorite.recipeId.toObject(),
-  //   isFavorite: true,
-  // }));
-  //Метод .toObject() перетворює його на звичайний об'єкт, до якого можна додати нову властивість через spread.
-  //Тепер клієнт отримає саме масив рецептів, без додаткової вкладеності, з властивістю isFavorite
+  // Формуємо фільтр. $in дозволяє знайти рецепти, _id яких є у цьому списку
+  const filter = {
+    _id: { $in: favoriteIds },
+  };
+  // Фільтрація за категорією
+  if (category) {
+    filter.category = category;
+  }
+  // Фільтрація за інгредієнтом
+  if (ingredient) {
+    filter['ingredients.id'] = ingredient;
+  }
+  // Отримуємо рецепти з пагінацією та загальною кількістю
+  const [recipes, totalItems] = await Promise.all([
+    Recipe.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(perPage))
+      .lean(),
 
-  //Якщо рецепт міг бути видалений, а посилання recipeId залишилося у Favorite, populate() може повернути null.
-  // Тому можна додати фільтрацію:
-  const recipes = favorites
-    .filter((favorite) => favorite.recipeId)
-    .map((favorite) => ({
-      ...favorite.recipeId.toObject(),
+    Recipe.countDocuments(filter),
+  ]);
+
+  const totalPages = Math.ceil(totalItems / Number(perPage));
+
+  res.status(200).json({
+    page: Number(page),
+    perPage: Number(perPage),
+    totalItems,
+    totalPages,
+    recipes: recipes.map((recipe) => ({
+      ...recipe,
       isFavorite: true,
-    }));
-
-  res.status(200).json(recipes);
+    })),
+  });
 };
 
 export const deleteRecipe = async (req, res) => {
