@@ -14,19 +14,7 @@ export const getRecipesSchema = {
     category: Joi.string().valid(...CATEGORY_NAMES),
     ingredient: Joi.string().valid(...INGREDIENT_IDS),
     search: Joi.string().trim().allow(''),
-    // sortBy: Joi.string().valid('_id', 'category'),
-    // sortOrder: Joi.string().valid('asc', 'desc'),
-  }),
-};
-
-export const getFavoritesSchema = {
-  [Segments.QUERY]: Joi.object({
-    page: Joi.number().integer().min(1),
-    perPage: Joi.number().integer().min(5).max(20),
-    category: Joi.string().valid(...CATEGORY_NAMES),
-    ingredient: Joi.string().valid(...INGREDIENT_IDS),
-
-    // sortBy: Joi.string().valid('_id', 'category'),
+    sortBy: Joi.string().valid('popular', 'newest', 'quickest', 'longest'),
     // sortOrder: Joi.string().valid('asc', 'desc'),
   }),
 };

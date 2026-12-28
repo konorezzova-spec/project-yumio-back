@@ -5,9 +5,24 @@ import {
   saveFileToCloudinary,
 } from '../utils/saveFileToCloudinary.js';
 
-export const getRecipes = async (req, res) => {
-  const { page = 1, perPage = 10, category, search, ingredient } = req.query;
+const sortOptions = {
+  popular: { favoritesCount: -1 },
+  newest: { createdAt: -1 },
+  quickest: { cookingTime: 1 },
+  longest: { cookingTime: -1 },
+};
 
+export const getRecipes = async (req, res) => {
+  const {
+    page = 1,
+    perPage = 10,
+    category,
+    search,
+    ingredient,
+    sortBy,
+  } = req.query;
+
+  const sort = sortOptions[sortBy] || { createdAt: -1 };
   // Створюємо фільтр
   const filter = {};
   // Фільтрація за категорією
@@ -39,7 +54,7 @@ export const getRecipes = async (req, res) => {
   const skip = (Number(page) - 1) * Number(perPage);
 
   const [recipesRow, totalItems] = await Promise.all([
-    Recipe.find(filter).skip(skip).limit(Number(perPage)).lean(),
+    Recipe.find(filter).sort(sort).skip(skip).limit(Number(perPage)).lean(),
     Recipe.countDocuments(filter),
   ]);
 
@@ -73,7 +88,16 @@ export const getRecipes = async (req, res) => {
 };
 
 export const getMyRecipes = async (req, res) => {
-  const { page = 1, perPage = 10, category, search, ingredient } = req.query;
+  const {
+    page = 1,
+    perPage = 10,
+    category,
+    search,
+    ingredient,
+    sortBy,
+  } = req.query;
+
+  const sort = sortOptions[sortBy] || { createdAt: -1 };
 
   // Створюємо фільтр для користувача
   const filter = { owner: req.user._id };
@@ -105,7 +129,7 @@ export const getMyRecipes = async (req, res) => {
   const skip = (page - 1) * perPage;
 
   const [recipes, totalItems] = await Promise.all([
-    Recipe.find(filter).skip(skip).limit(Number(perPage)),
+    Recipe.find(filter).sort(sort).skip(skip).limit(Number(perPage)).lean(),
     Recipe.countDocuments(filter),
   ]);
 
@@ -311,8 +335,9 @@ export const removeFromFavorites = async (req, res) => {
 
 export const getFavorites = async (req, res) => {
   const userId = req.user._id;
-  const { page = 1, perPage = 10, category, ingredient } = req.query;
+  const { page = 1, perPage = 10, category, ingredient, sortBy } = req.query;
   const skip = (Number(page) - 1) * Number(perPage);
+  const sort = sortOptions[sortBy] || { createdAt: -1 };
 
   // Отримуємо ID улюблених рецептів користувача
   const favoriteIds = await Favorite.find({ userId }).distinct('recipeId');
@@ -331,11 +356,7 @@ export const getFavorites = async (req, res) => {
   }
   // Отримуємо рецепти з пагінацією та загальною кількістю
   const [recipes, totalItems] = await Promise.all([
-    Recipe.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(Number(perPage))
-      .lean(),
+    Recipe.find(filter).sort(sort).skip(skip).limit(Number(perPage)).lean(),
 
     Recipe.countDocuments(filter),
   ]);

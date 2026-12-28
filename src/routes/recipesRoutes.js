@@ -13,7 +13,6 @@ import {
 } from '../controllers/recipesController.js';
 import {
   createRecipeSchema,
-  getFavoritesSchema,
   getRecipesSchema,
   recipeIdParamSchema,
   updateRecipeSchema,
@@ -62,7 +61,7 @@ router.patch(
 router.get(
   '/favorites',
   authenticate,
-  celebrate(getFavoritesSchema),
+  celebrate(getRecipesSchema),
   getFavorites,
 );
 router.post(
