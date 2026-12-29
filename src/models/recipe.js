@@ -32,7 +32,7 @@ const recipeSchema = new Schema(
       default: null,
       required: false,
     },
-    time: { type: String, required: true },
+    time: { type: Number, required: true, min: 1 },
     ingredients: {
       type: [recipeIngredientSchema],
       required: true,

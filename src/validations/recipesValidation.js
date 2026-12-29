@@ -60,10 +60,11 @@ export const createRecipeSchema = {
       'string.max': 'Description should have at most {#limit} characters',
       'any.required': 'Description is required',
     }),
-    time: Joi.string().min(1).max(360).required().messages({
-      'string.base': 'Time must be a string',
-      'string.min': 'Time should have at least {#limit} characters',
-      'string.max': 'Time should have at most {#limit} characters',
+    time: Joi.number().integer().min(1).max(1440).required().messages({
+      'number.base': 'Time must be a number',
+      'number.integer': 'Time must be an integer',
+      'number.min': 'Time must be at least {#limit} minutes',
+      'number.max': 'Time must be no more than {#limit} minutes',
       'any.required': 'Time is required',
     }),
     ingredients: Joi.array()
