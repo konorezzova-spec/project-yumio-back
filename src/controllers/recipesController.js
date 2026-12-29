@@ -8,8 +8,8 @@ import {
 const sortOptions = {
   popular: { favoritesCount: -1 },
   newest: { createdAt: -1 },
-  quickest: { cookingTime: 1 },
-  longest: { cookingTime: -1 },
+  quickest: { time: 1 },
+  longest: { time: -1 },
 };
 
 export const getRecipes = async (req, res) => {
@@ -22,7 +22,7 @@ export const getRecipes = async (req, res) => {
     sortBy,
   } = req.query;
 
-  const sort = sortOptions[sortBy] || { createdAt: -1 };
+  const sort = sortOptions[sortBy] || { createdAt: 1 };
   // Створюємо фільтр
   const filter = {};
   // Фільтрація за категорією
